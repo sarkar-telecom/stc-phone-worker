@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>STC Phone Worker</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:18px;background:#101522;color:#fff;font-family:Arial,sans-serif}.wrap{max-width:520px;margin:24px auto}.card{background:#1b2536;border:1px solid #344156;border-radius:18px;padding:20px;margin-bottom:16px}h2{color:#e8bd59;margin:0 0 8px}p{color:#aab5c5;font-size:14px;line-height:1.5}input{width:100%;padding:14px;margin:8px 0 12px;border-radius:11px;border:1px solid #46546b;background:#101522;color:white;font-size:16px}button{width:100%;padding:14px;border:0;border-radius:11px;background:#d6aa45;color:#101522;font-weight:bold;font-size:16px;margin-top:8px}.secondary{background:#344156;color:white}.hidden{display:none}.status{color:#69d5a4}.result{background:#101522;border:1px solid #344156;border-radius:10px;padding:12px;margin-top:10px;white-space:pre-wrap;overflow-wrap:anywhere}.small{font-size:12px}
+</style></head><body><main class="wrap">
+<div class="card"><h2>STC Phone Worker</h2><p>IMO Diamond ID Checker</p><p class="status" id="connection">● Firebase সংযোগ হচ্ছে...</p></div>
+<section class="card" id="loginCard"><h3>Admin Login</h3><p>Admin ইমেইল ও পাসওয়ার্ড দিয়ে প্রবেশ করুন।</p><input id="email" type="email" placeholder="Admin Email" autocomplete="username"><input id="password" type="password" placeholder="Admin Password" autocomplete="current-password"><button id="loginBtn">Login</button><p id="loginMessage"></p></section>
+<section id="app" class="hidden">
+<div class="card"><h3>IMO ID Search</h3><p>+ দিয়ে শুরু হলে Phone Number, অন্যথায় IMO Profile ID হিসেবে Request যাবে।</p><input id="target" placeholder="+8801XXXXXXXXX অথবা IMO Profile ID"><button id="sendBtn">Send Request</button><p id="requestMessage"></p></div>
+<div class="card"><h3>সর্বশেষ Request</h3><div class="result" id="latestRequest">এখনো কোনো Request পাঠানো হয়নি।</div></div>
+<div class="card"><h3>Worker Result</h3><p id="workerStatus">Worker-এর উত্তরের অপেক্ষায়।</p><div class="result" id="workerResult">এখনো কোনো ফলাফল পাওয়া যায়নি।</div><p class="small">Worker অনুমোদিত ও দৃশ্যমান IMO তথ্য যাচাই করে ফলাফল পাঠালে এখানে দেখা যাবে।</p></div>
+<div class="card"><button class="secondary" id="logoutBtn">Logout</button></div></section>
+</main>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+import {getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+import {getDatabase,ref,push,set,onValue} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
+const firebaseConfig={apiKey:"AIzaSyCBY0QiaecVxOI9M-5Q8Xf_ak7acRjjRsM",authDomain:"stc-phone-worker.firebaseapp.com",databaseURL:"https://stc-phone-worker-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"stc-phone-worker",storageBucket:"stc-phone-worker.firebasestorage.app",messagingSenderId:"247517607818",appId:"1:247517607818:web:bd1b37ebdcf00b1d167a73"};
+const ADMIN_UID="KjYBTFgvf9WdUzsighRZkdO789v1",WORKER_UID="lPXNhS2ixzTgGB2z4s7HjBpChhL2";
+const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getDatabase(app),$=id=>document.getElementById(id);
+let stopResults=null;
+$("connection").textContent="● Firebase প্রস্তুত";
+$("loginBtn").onclick=async()=>{ $("loginMessage").textContent="Login হচ্ছে...";try{await signInWithEmailAndPassword(auth,$("email").value.trim(),$("password").value);$("password").value="";}catch(e){$("loginMessage").textContent="Login হয়নি: "+(e.code||e.message);}};
+onAuthStateChanged(auth,async user=>{
+ if(stopResults){stopResults();stopResults=null;}
+ if(user&&user.uid===ADMIN_UID){
+  $("loginCard").classList.add("hidden");$("app").classList.remove("hidden");$("connection").textContent="● Admin Connected";
+  stopResults=onValue(ref(db,"workerResults/"+WORKER_UID),snap=>{const d=snap.val();if(!d){$("workerStatus").textContent="Worker-এর উত্তরের অপেক্ষায়।";return;}const rows=Object.entries(d).sort((a,b)=>(b[1]?.completedAt||b[1]?.createdAt||0)-(a[1]?.completedAt||a[1]?.createdAt||0));$("workerStatus").textContent="সর্বশেষ ফলাফল পাওয়া গেছে";$("workerResult").textContent=JSON.stringify(rows[0][1],null,2);},err=>$("workerStatus").textContent="Result পড়া যায়নি: "+err.message);
+ }else{$("app").classList.add("hidden");$("loginCard").classList.remove("hidden");$("connection").textContent="● Admin Login প্রয়োজন";if(user){await signOut(auth);$("loginMessage").textContent="এই অ্যাকাউন্টটি Admin নয়। Admin অ্যাকাউন্ট দিয়ে প্রবেশ করুন।";}}
+});
+$("sendBtn").onclick=async()=>{
+ const target=$("target").value.trim();if(!target){$("requestMessage").textContent="আগে নম্বর অথবা IMO ID লিখুন।";return;}
+ const type=target.startsWith("+")?"phone":"profileId";$("sendBtn").disabled=true;$("requestMessage").textContent="Request পাঠানো হচ্ছে...";
+ try{const node=push(ref(db,"workerInbox/"+WORKER_UID));await set(node,{target,type,status:"pending",createdAt:Date.now()});$("latestRequest").textContent="Request ID: "+node.key+"\nধরন: "+(type==="phone"?"Phone Number":"IMO Profile ID")+"\nইনপুট: "+target+"\nস্ট্যাটাস: Worker-এর অপেক্ষায়";$("requestMessage").textContent="Request Firebase-এ পাঠানো হয়েছে। Worker App সংযুক্ত না হওয়া পর্যন্ত ফোনে পৌঁছাবে না।";$("target").value="";}
+ catch(e){$("requestMessage").textContent="পাঠানো যায়নি: "+(e.code||e.message);}finally{$("sendBtn").disabled=false;}
+};
+$("logoutBtn").onclick=()=>signOut(auth);
+</script></body></html>
