@@ -1,3 +1,4 @@
+
 name: Extract Fresh STC Project
 
 on:
@@ -18,7 +19,11 @@ jobs:
         run: |
           mkdir -p /tmp/stc-fresh
           unzip -o STC_IMO_Worker_Fresh_Project.zip -d /tmp/stc-fresh
+
+          rm -f /tmp/stc-fresh/.github/workflows/build-apk.yml
+
           cp -a /tmp/stc-fresh/. .
+
           rm -f STC_IMO_Worker_Fresh_Project.zip
 
       - name: Commit extracted files
