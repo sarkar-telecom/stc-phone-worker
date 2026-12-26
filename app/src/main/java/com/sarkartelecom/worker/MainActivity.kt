@@ -14,7 +14,7 @@ class MainActivity : Activity() {
     private val workerUid = "lPXNhS2ixzTgGB2z4s7HjBpChhL2"
     private val databaseUrl = "https://stc-phone-worker-default-rtdb.asia-southeast1.firebasedatabase.app"
     // Add the Firebase Web API key from Firebase Console > Project settings > General.
-    private val apiKey = "REPLACE_WITH_FIREBASE_WEB_API_KEY"
+    private val apiKey = "AIzaSyCBJ0QiaecVxOI9M-5Q8Xf_ak7acRjjRsM"
     private var idToken: String? = null
     private lateinit var status: TextView
     private lateinit var email: EditText
