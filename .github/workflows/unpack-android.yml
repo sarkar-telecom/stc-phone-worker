@@ -1,3 +1,4 @@
+
 name: Extract Android Project
 
 on:
@@ -14,11 +15,22 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Extract Android ZIP
+      - name: Check ZIP file
+        run: |
+          if [ ! -f stc_imo_worker_android_starter.zip ]; then
+            echo "ERROR: Android ZIP file not found!"
+            exit 1
+          fi
+
+      - name: Extract Android Project
         run: |
           unzip -o stc_imo_worker_android_starter.zip -d .
 
-      - name: Save extracted files
+      - name: Remove build workflow from ZIP
+        run: |
+          rm -f .github/workflows/build-apk.yml
+
+      - name: Commit extracted files
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
