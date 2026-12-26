@@ -20,9 +20,11 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Create temporary keystore & build APK
+      - name: Locate Android project & build APK
         run: |
-          chmod +x ./gradlew
+          ls -la
+          GW_PATH=$(find . -maxdepth 3 -name "gradlew" -type f | head -n 1 || true)
+
           keytool -genkeypair -v \
             -keystore temp-release.jks \
             -keyalg RSA -keysize 2048 -validity 10000 \
@@ -30,14 +32,32 @@ jobs:
             -storepass temp123456 -keypass temp123456 \
             -dname "CN=STC, OU=App, O=SarkarTelecom, L=Khulna, S=Khulna, C=BD"
 
-          ./gradlew assembleRelease \
-            -Pandroid.injected.signing.store.file=$(pwd)/temp-release.jks \
-            -Pandroid.injected.signing.store.password=temp123456 \
-            -Pandroid.injected.signing.key.alias=temp-key \
-            -Pandroid.injected.signing.key.password=temp123456
+          KEYSTORE_PATH="$(pwd)/temp-release.jks"
+
+          if [ -n "$GW_PATH" ]; then
+            PROJECT_DIR=$(dirname "$GW_PATH")
+            echo "Found gradlew at: $GW_PATH"
+            chmod +x "$GW_PATH"
+            (
+              cd "$PROJECT_DIR"
+              ./gradlew assembleRelease \
+                -Pandroid.injected.signing.store.file="$KEYSTORE_PATH" \
+                -Pandroid.injected.signing.store.password=temp123456 \
+                -Pandroid.injected.signing.key.alias=temp-key \
+                -Pandroid.injected.signing.key.password=temp123456
+            )
+          else
+            echo "gradlew not found, trying system gradle..."
+            which gradle || true
+            gradle assembleRelease \
+              -Pandroid.injected.signing.store.file="$KEYSTORE_PATH" \
+              -Pandroid.injected.signing.store.password=temp123456 \
+              -Pandroid.injected.signing.key.alias=temp-key \
+              -Pandroid.injected.signing.key.password=temp123456
+          fi
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: STC-Simple-APK
-          path: app/build/outputs/apk/release/*.apk
+          path: '**/build/outputs/apk/release/*.apk'
