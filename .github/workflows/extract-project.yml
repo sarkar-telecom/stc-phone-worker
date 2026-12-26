@@ -1,0 +1,30 @@
+name: Extract Fresh STC Project
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract fresh project ZIP
+        run: |
+          mkdir -p /tmp/stc-fresh
+          unzip -o STC_IMO_Worker_Fresh_Project.zip -d /tmp/stc-fresh
+          cp -a /tmp/stc-fresh/. .
+          rm -f STC_IMO_Worker_Fresh_Project.zip
+
+      - name: Commit extracted files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Extract fresh STC IMO Worker project" || echo "No changes"
+          git push
