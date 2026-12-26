@@ -1,0 +1,40 @@
+{
+  "project_info": {
+    "project_number": "247517607818",
+    "firebase_url": "https://stc-phone-worker-default-rtdb.asia-southeast1.firebasedatabase.app",
+    "project_id": "stc-phone-worker",
+    "storage_bucket": "stc-phone-worker.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:247517607818:android:113a2c97027c8116167a73",
+        "android_client_info": {
+          "package_name": "com.sarkartelecom.worker"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "247517607818-euhqcqvaft0k53gbqqnv7jas4t8frl9a.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC1MA8PH1FgnMcV5HG0e0QUQvHhtKkuuO4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "247517607818-euhqcqvaft0k53gbqqnv7jas4t8frl9a.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
